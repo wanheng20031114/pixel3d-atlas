@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<title>回晴渡 · 像素渲染图解</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Cpath fill='%232944ed' d='M1 0h3v1h1v3H4v1H1V4H0V1h1Z'/%3E%3Cpath fill='%23ffcf31' d='M2 2h1v1H2Z'/%3E%3C/svg%3E">
+<meta name="description" content="拖动分界线比较回晴渡的四种光色，用 38 组 Godot 实机对照和 23 组同步动画读懂像素渲染。">
+<link rel="canonical" href="https://wanheng20031114.github.io/pixel3d-atlas/">
+<meta property="og:title" content="回晴渡 · 像素渲染图解">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:description" content="拖动分界线比较回晴渡的四种光色，用 38 组 Godot 实机对照和 23 组同步动画读懂像素渲染。">
+<meta property="og:url" content="https://wanheng20031114.github.io/pixel3d-atlas/">
+<meta property="og:image" content="https://wanheng20031114.github.io/pixel3d-atlas/assets/cover.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="image" href="assets/scene.webp">
+<link rel="stylesheet" href="atlas.css">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="flower" viewBox="0 0 16 16">
+<g fill="currentColor">
+<path id="petal" d="M6 0h4v1h1v3h-1v2H6V4H5V1h1z"/>
+<use href="#petal" transform="rotate(90 8 8)"/><use href="#petal" transform="rotate(180 8 8)"/><use href="#petal" transform="rotate(270 8 8)"/>
+<path d="M5 4h1v1h4V4h1v1h1v1h-1v4h1v1h-1v1h-1v-1H6v1H5v-1H4v-1h1V6H4V5h1Z"/>
+</g><path fill="#ffce34" d="M7 5h2v1h1v1h1v2h-1v1H9v1H7v-1H6V9H5V7h1V6h1z"/>
+</symbol>
+<symbol id="sunset" viewBox="0 0 24 24"><path d="M2 16h20M5 20h14M6 16a6 6 0 0 1 12 0M12 3v2M3 7l2 2M21 7l-2 2"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9 9 0 1 1 10 3a8 8 0 0 0 11 11ZM18 2v6m-3-3h6"/></symbol>
+<symbol id="rain" viewBox="0 0 24 24"><path d="M6 15a4.8 4.8 0 1 1 .8-9.5 6 6 0 0 1 11.7 2A4 4 0 1 1 18 15H6M6 18l-1 3m7-3-1 3m7-3-1 3"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+<symbol id="index" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 2h8v8H2zm12 0h8v8h-8zM2 14h8v8H2zm12 0h8v8h-8z"/></symbol>
+<symbol id="swap" viewBox="0 0 24 24"><path d="M2 8h19l-5-5M22 16H3l5 5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 21V3M4 11l8-8 8 8"/></symbol>
+<symbol id="grip" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3v18l15-9z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3h5v18H5zm9 0h5v18h-5z"/></symbol>
+<symbol id="prev" viewBox="0 0 24 24"><path d="M5 4v16"/><path fill="currentColor" stroke="none" d="M20 4v16L7 12Z"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="M19 4v16"/><path fill="currentColor" stroke="none" d="M4 4v16l13-8Z"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+<symbol id="both" viewBox="0 0 24 24"><path d="M2 5h8v14H2zm12 0h8v14h-8z"/></symbol>
+<symbol id="slider" viewBox="0 0 24 24"><path d="M12 2v20M8 5H2v14h6m8 0h6V5h-6"/></symbol>
+<symbol id="diff" viewBox="0 0 24 24"><path d="M3 3h13v13H3zM8 16v5h13V8h-5"/><path d="M8 8h8v8H8z" fill="currentColor"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.2"/></symbol>
+</defs>
+</svg>
+<header class="mast">
+<div class="wrap bar">
+<a class="brand" href="#cover"><svg aria-hidden="true"><use href="#flower"/></svg>回晴渡</a>
+<nav id="chapterLinks" aria-label="章节"></nav>
+<button id="catalog" class="catalog"><svg class="ico" aria-hidden="true"><use href="#index"/></svg>全部图版</button>
+</div>
+</header>
+<main class="wrap" id="cover">
+<section class="intro" aria-label="四种实机光色">
+<div class="coverline">
+<div><div class="kicker"><span class="dash"></span> GODOT 4.6 <span>×</span> BLENDER 5.2</div>
+<h1>像素渲染图解<span class="pixelstop"></span></h1></div>
+<div class="choice" role="group" aria-label="左右场景"></div>
+</div>
+<figure class="coverfilm">
+<div id="panorama" class="pano" style="--cut:57%">
+<canvas id="wide" role="img" aria-label="左侧黄昏，右侧夜晚。同机位实机光照对照"></canvas>
+<div class="handle"><span><svg class="ico" aria-hidden="true"><use href="#grip"/></svg></span></div>
+<input class="wipe" id="sunCut" type="range" min="0" max="100" step=".1" value="57" aria-label="拖动全景分界线">
+</div>
+<figcaption class="panobar">
+<button id="coverPlay" class="square" aria-label="播放全景"><svg class="ico" aria-hidden="true"><use href="#play"/></svg></button>
+<span class="mono" id="second">00:00</span><input type="range" class="track" id="seek" aria-label="实机全景进度" min="0" max="191" value="0" step="1"><span class="mono end">00:08</span>
+<span class="panotip">拖动分界线，比较同一帧</span>
+<button aria-label="放大全景" class="square" id="coverZoom"><svg class="ico" aria-hidden="true"><use href="#expand"/></svg></button>
+</figcaption>
+</figure>
+<video muted loop playsinline preload="metadata" id="video" aria-hidden="true"></video>
+</section>
+<div id="chapters"></div>
+<footer><div><b>回晴渡</b><span>Godot 实机采集　/　0.7.1</span></div><a href="#cover">回到全景 <svg class="ico" aria-hidden="true"><use href="#up"/></svg></a></footer>
+</main>
+<dialog id="directory" aria-label="图版目录">
+<div class="dialogbar"><h2>全部图版</h2><div class="grow"></div><label class="check"><input type="checkbox" id="animatedOnly">只看动画</label><button class="square close" aria-label="关闭目录"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button></div><div id="list"></div>
+</dialog>
+<dialog id="notes" aria-label="观察与实验条件"><div class="dialogbar"><h2></h2><div class="grow"></div><button class="square close" aria-label="关闭详情"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button></div><div class="content"></div></dialog>
+<dialog id="cinema" aria-label="放大对照"><div class="dialogbar"><h2></h2><div class="grow"></div><button class="square close" aria-label="退出放大"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button></div></dialog>
+<noscript>请在支持 JavaScript 的浏览器中打开图解。</noscript>
+<script src="notes.js"></script>
+<script src="plates.js"></script>
+<script src="figures.js"></script>
+<script src="atlas.js"></script>
+</body>
+</html>
