@@ -76,7 +76,6 @@ h1{font-size:clamp(56px,5.7vw,108px);font-weight:920;letter-spacing:-.055em;line
 :has(>.wipe:focus-visible)>.handle span{box-shadow:0 0 0 4px var(--blue),0 0 0 8px white}
 .panobar{gap:18px;padding:10px 0;border-bottom:1px solid var(--rule)}
 .panobar .square:first-child,.transport .square:first-child{margin-left:-10px}
-.panobar .square:last-child,.toolbar .square:last-child{margin-right:-9px}
 .panotip{font-size:16px;margin-left:auto;font-weight:600}
 .track{--p:0%;flex:1;min-width:40px;height:44px;appearance:none;background:transparent;outline-offset:-3px}
 .track::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--blue) var(--p),#c3c5cc var(--p));height:4px}
@@ -136,7 +135,6 @@ aside h3{font-size:clamp(25px,2.05vw,36px);line-height:1.3;letter-spacing:-.035e
 aside p,.content p{font-weight:460;font-size:clamp(17px,1.26vw,21px);line-height:1.76;text-wrap:pretty;letter-spacing:.01em}
 .schema{width:100%;background:#eeeef3;padding:3px 15px 13px;margin-top:20px}
 .scheme-head{justify-content:space-between;font-size:15px;font-weight:650}
-.scheme-head button{margin-right:-10px}
 .scheme-head .ico{width:17px}
 .diagram{width:100%;display:block}
 .terms{display:flex;gap:6px;justify-content:space-around;font-size:15px;font-weight:650;margin-top:4px}
@@ -283,8 +281,8 @@ dialog::backdrop{background:#10111ecd}
   #list a .ico{width:14px}
   #cinema .compare[data-layout=both] .pictures{flex-direction:column}
   #cinema .compare[data-layout=both] .pictures canvas{width:min(100%,var(--ratio)*31dvh)}
-  #cinema .compare[data-layout=both] .key span:first-child b::after{content:" 上"}
-  #cinema .compare[data-layout=both] .key span:nth-child(2) b::after{content:" 下"}
+  #cinema .compare[data-layout=both] .key span:first-child b::after{content:attr(data-position)}
+  #cinema .compare[data-layout=both] .key span:nth-child(2) b::after{content:attr(data-position)}
   #cinema .key b{width:auto;padding:0 5px}
   footer span{font-size:14px}
   footer a{font-size:15px}
@@ -311,4 +309,140 @@ dialog::backdrop{background:#10111ecd}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none!important;animation:none!important}
+}
+
+/* Locale-specific typography and the floating language switcher */
+:root:lang(en){--type:"Segoe UI",Inter,"Helvetica Neue",Arial,sans-serif}
+:root:lang(ja){--type:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
+:lang(ja) :is(h1,h2,h3,.key strong,.terms span,.topics button){line-break:strict}
+html:lang(en) h1{font-size:clamp(38px,5.1vw,93px);letter-spacing:-.057em;line-height:1.08}
+html:lang(ja) h1{font-size:clamp(38px,5.2vw,95px);letter-spacing:-.06em}
+html:lang(en) :is(.key strong,.terms span,.topics button,#list a){line-height:1.25}
+html:lang(en) :is(aside p,.content p){letter-spacing:0;line-height:1.55}
+html:lang(ja) :is(aside p,.content p){letter-spacing:0;line-height:1.77;line-break:strict}
+.actions{display:flex;align-items:center;gap:clamp(12px,2vw,28px)}
+#language{position:relative;z-index:9;flex:none}
+#globe{width:44px;height:44px;border-radius:50%;background:var(--blue);color:white;box-shadow:0 0 0 2px var(--paper),0 3px 12px #17265926;transition:transform .18s,box-shadow .18s,background .18s}
+#globe .ico{width:25px;height:25px;stroke-width:1.55;transition:transform .23s}
+#globe[aria-expanded=true]{background:var(--ink)}
+#globe[aria-expanded=true] .ico{transform:rotate(-18deg)}
+#languages{position:absolute;right:0;top:calc(100% + 10px);width:185px;max-height:calc(100dvh - 88px);overflow-y:auto;background:var(--paper);border:1px solid var(--ink);padding:5px;box-shadow:0 10px 30px #10142521;transform-origin:top right;animation:openLanguages .16s ease-out}
+@keyframes openLanguages{from{opacity:0;transform:translateY(var(--menu-offset,-5px)) scale(.98)}to{opacity:1;transform:none}}
+#languages a{width:100%;padding:0 14px;min-height:45px;font-size:16px;line-height:1.3;justify-content:space-between;font-weight:600;outline-offset:-3px}
+#languages a:lang(zh){font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+#languages a:lang(ja){font-family:"Yu Gothic UI",Meiryo,"Hiragino Sans",sans-serif}
+#languages a:lang(en){font-family:"Segoe UI",Arial,sans-serif}
+#languages a[aria-current]{background:#e2e6fd;color:#1536c4}
+#languages a[aria-current]::after{content:"";width:7px;height:13px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+@media(hover:hover){
+  #globe:hover{transform:translateY(-2px);box-shadow:0 0 0 2px var(--paper),0 6px 16px #17265940}
+  #languages a:not([aria-current]):hover{background:#e9e9e6;color:var(--ink)}
+}
+/* Use the page margin when there is room. On smaller screens and in
+   dialogs the same control docks in the sticky header, clear of the art. */
+@media(min-width:1280px){
+  .mast #language{position:fixed;right:clamp(7px,calc(2.25vw - 22px),28px);bottom:max(26px,env(safe-area-inset-bottom))}
+  .mast #languages{top:auto;bottom:calc(100% + 10px);transform-origin:bottom right;--menu-offset:5px}
+  .mast #globe{box-shadow:0 0 0 2px white,0 5px 16px #112a8052}
+}
+#language:focus-within{z-index:10}
+.dialogbar #globe{box-shadow:none}
+.brand,.catalog,nav a,.choice,.paging{flex:none;white-space:nowrap}
+.terms span{line-height:1.4;min-width:0}
+.terms span::before{flex:none}
+.key span,.ch-title h2,.dialogbar h2,.choice label{min-width:0}
+.key strong,.terms span,.dialogbar h2,#list a,#list h3{text-wrap:pretty;overflow-wrap:anywhere}
+.key span{flex-basis:0}
+.toolbar{flex-wrap:wrap}
+.gain{flex-wrap:wrap;gap:5px 12px}
+#list{grid-auto-rows:min-content}
+#list section{min-width:0}
+#list a{gap:8px;padding-block:6px}
+#list a span{flex:none}
+#list h3{line-height:1.28}
+#list h3 b{display:inline-block}
+footer a{white-space:nowrap}
+footer a span{color:inherit;font:inherit}
+@media(max-width:1190px){
+  html:lang(en) nav,html:lang(ja) nav{gap:clamp(10px,1.3vw,16px)}
+  html:lang(en) nav a,html:lang(ja) nav a{font-size:15px}
+  html:lang(en) .brand,html:lang(ja) .brand{font-size:22px;gap:8px}
+}
+@media(max-width:1020px){
+  html:lang(en) nav,html:lang(ja) nav{display:none}
+}
+@media(max-width:900px){
+  nav{display:none}
+}
+@media(min-width:761px) and (max-width:940px){
+  html:lang(en) h1{font-size:4.6vw}
+  html:lang(ja) h1{font-size:4.8vw}
+  .choice select{padding-inline:31px 22px}
+  .choice label .ico:first-child{left:1px;width:21px}
+  html:lang(en) .choice select,html:lang(ja) .choice select{font-size:16px}
+}
+@media(max-width:760px){
+  html:lang(en) h1{font-size:min(8.85vw,66px)}
+  html:lang(ja) h1{font-size:min(10.9vw,65px)}
+  .choice select{min-width:0;padding-inline:28px 20px}
+  .choice label .ico:first-child{left:0;width:20px}
+  .choice label .ico:last-child{width:16px;right:0}
+  .actions{gap:14px}
+  .brand,.catalog{gap:7px}
+  .dialogbar{gap:10px}
+  .check{white-space:nowrap}
+  #list{gap:20px 5%}
+}
+@media(max-width:600px){
+  .ch-title{flex-wrap:nowrap}
+  .ch-title h2{flex:1}
+  .ch-title .grow{display:none}
+  .key strong{line-height:1.36}
+  .key span{gap:5px}
+  .modes button{padding-inline:9px}
+  html:lang(ja) .modes button{padding-inline:7px}
+  .dialogbar{gap:8px}
+  .dialogbar h2{font-size:20px;line-height:1.23}
+  .dialogbar #globe{width:40px;height:40px;min-height:40px}
+  #directory .dialogbar{display:grid;grid-template-columns:1fr auto auto}
+  #directory .dialogbar .grow{display:none}
+  #directory .check{grid-row:2;grid-column:1/-1;justify-self:start;min-height:34px}
+  #directory .dialogbar{gap:3px 13px;padding-bottom:5px}
+  #directory .dialogbar h2{font-size:23px}
+  .coverline h1{white-space:nowrap}
+  html:lang(en) .brand,html:lang(ja) .brand{font-size:20px}
+  #list h3 b{display:block;margin:0 0 4px}
+  #cinema .key b{white-space:pre;line-height:1.45}
+  #cinema .key b::after{font:600 12px/1 var(--type)}
+  .choice{gap:7px}
+  .choice select{font-size:16px}
+  footer>div span{line-height:1.4}
+}
+@media(max-width:420px){
+  .actions{gap:10px}
+  html:lang(en) .catalog .ico,html:lang(ja) .catalog .ico{display:none}
+  html:lang(en) .catalog,html:lang(ja) .catalog{font-size:14px}
+  html:lang(en) .brand,html:lang(ja) .brand{font-size:18px;gap:6px}
+  .choice{gap:3px}
+  .choice select{padding-inline:23px 17px;font-size:15px}
+  html:lang(en) .ch-title h2,html:lang(ja) .ch-title h2{font-size:clamp(18px,5.4vw,22px)}
+  html:lang(ja) .modes button{font-size:14px;padding-inline:5px}
+  .dialogbar h2{font-size:18px}
+  .key strong{font-size:14px}
+  #cinema .key b::after{display:block;padding:0 2px 4px}
+  .key span{min-width:0}
+  .dialogbar .close{width:40px;min-height:40px;height:40px}
+}
+@media(max-width:359px){
+  .brand svg{width:25px;height:25px}
+  html:lang(en) .brand{font-size:17px}
+  .actions{gap:8px}
+  .choice select{font-size:14px}
+  .choice .swap{width:38px}
+  .ch-title{gap:5px}
+  .toolbar .modes button{font-size:14px;padding-inline:6px}
+  .dialogbar h2{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  #globe:hover,#globe[aria-expanded=true] .ico{transform:none}
 }

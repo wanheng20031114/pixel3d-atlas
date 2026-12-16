@@ -9,6 +9,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Cpath fill='%232944ed' d='M1 0h3v1h1v3H4v1H1V4H0V1h1Z'/%3E%3Cpath fill='%23ffcf31' d='M2 2h1v1H2Z'/%3E%3C/svg%3E">
 <meta name="description" content="拖动分界线比较回晴渡的四种光色，用 38 组 Godot 实机对照和 23 组同步动画读懂像素渲染。">
 <link rel="canonical" href="https://wanheng20031114.github.io/pixel3d-atlas/">
+<link rel="alternate" hreflang="zh-CN" href="https://wanheng20031114.github.io/pixel3d-atlas/">
+<link rel="alternate" hreflang="en" href="https://wanheng20031114.github.io/pixel3d-atlas/en/">
+<link rel="alternate" hreflang="ja" href="https://wanheng20031114.github.io/pixel3d-atlas/ja/">
+<link rel="alternate" hreflang="x-default" href="https://wanheng20031114.github.io/pixel3d-atlas/">
 <meta property="og:title" content="回晴渡 · 像素渲染图解">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
@@ -19,7 +23,7 @@
 <meta property="og:image:height" content="720">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" as="image" href="assets/scene.webp">
-<link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="atlas.css?v=13">
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -57,45 +61,60 @@
 </svg>
 <header class="mast">
 <div class="wrap bar">
-<a class="brand" href="#cover"><svg aria-hidden="true"><use href="#flower"/></svg>回晴渡</a>
-<nav id="chapterLinks" aria-label="章节"></nav>
-<button id="catalog" class="catalog"><svg class="ico" aria-hidden="true"><use href="#index"/></svg>全部图版</button>
+<a class="brand" href="#cover"><svg aria-hidden="true"><use href="#flower"/></svg><span data-t="brand">回晴渡</span></a>
+<nav id="chapterLinks" aria-label="章节" data-a="chapters"></nav>
+<div class="actions">
+<button id="catalog" class="catalog"><svg class="ico" aria-hidden="true"><use href="#index"/></svg><span data-t="index">全部图版</span></button>
+<div id="language">
+<button type="button" id="globe" aria-controls="languages" aria-expanded="false" data-a="language" aria-label="切换语言">
+<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19M4.2 6.6Q12 9.1 19.8 6.6M4.2 17.4Q12 14.9 19.8 17.4"/></svg>
+</button>
+<div id="languages" role="group" aria-label="选择语言" data-a="languageList" hidden>
+<a lang="zh-CN" hreflang="zh-CN" data-lang="zh" aria-current="true" href="./">简体中文</a>
+<a lang="en" hreflang="en" data-lang="en" href="./en/">English</a>
+<a lang="ja" hreflang="ja" data-lang="ja" href="./ja/">日本語</a>
+</div>
+</div>
+</div>
 </div>
 </header>
 <main class="wrap" id="cover">
-<section class="intro" aria-label="四种实机光色">
+<section class="intro" data-a="intro" aria-label="四种实机光色">
 <div class="coverline">
 <div><div class="kicker"><span class="dash"></span> GODOT 4.6 <span>×</span> BLENDER 5.2</div>
-<h1>像素渲染图解<span class="pixelstop"></span></h1></div>
-<div class="choice" role="group" aria-label="左右场景"></div>
+<h1><span data-t="heading">像素渲染图解</span><span class="pixelstop"></span></h1></div>
+<div class="choice" role="group" data-a="scenes" aria-label="左右场景"></div>
 </div>
 <figure class="coverfilm">
 <div id="panorama" class="pano" style="--cut:57%">
-<canvas id="wide" role="img" aria-label="左侧黄昏，右侧夜晚。同机位实机光照对照"></canvas>
+<canvas id="wide" role="img" aria-label="左侧黄昏，右侧夜晚。同一机位与姿态。"></canvas>
 <div class="handle"><span><svg class="ico" aria-hidden="true"><use href="#grip"/></svg></span></div>
-<input class="wipe" id="sunCut" type="range" min="0" max="100" step=".1" value="57" aria-label="拖动全景分界线">
+<input class="wipe" id="sunCut" type="range" min="0" max="100" step=".1" value="57" data-a="dragScene" aria-label="拖动全景分界线">
 </div>
 <figcaption class="panobar">
 <button id="coverPlay" class="square" aria-label="播放全景"><svg class="ico" aria-hidden="true"><use href="#play"/></svg></button>
-<span class="mono" id="second">00:00</span><input type="range" class="track" id="seek" aria-label="实机全景进度" min="0" max="191" value="0" step="1"><span class="mono end">00:08</span>
-<span class="panotip">拖动分界线，比较同一帧</span>
-<button aria-label="放大全景" class="square" id="coverZoom"><svg class="ico" aria-hidden="true"><use href="#expand"/></svg></button>
+<span class="mono" id="second">00:00</span><input type="range" class="track" id="seek" data-a="time" aria-label="实机全景进度" min="0" max="191" value="0" step="1"><span class="mono end">00:08</span>
+<span class="panotip" data-t="hint">拖动分界线，比较同一帧</span>
+<button data-tip="zoomScene" aria-label="放大全景" class="square" id="coverZoom"><svg class="ico" aria-hidden="true"><use href="#expand"/></svg></button>
 </figcaption>
 </figure>
 <video muted loop playsinline preload="metadata" id="video" aria-hidden="true"></video>
 </section>
 <div id="chapters"></div>
-<footer><div><b>回晴渡</b><span>Godot 实机采集　/　0.7.1</span></div><a href="#cover">回到全景 <svg class="ico" aria-hidden="true"><use href="#up"/></svg></a></footer>
+<footer><div><b data-t="brand">回晴渡</b><span data-t="credit">Godot 实机采集　/　0.7.1</span></div><a href="#cover"><span data-t="backTop">回到全景</span><svg class="ico" aria-hidden="true"><use href="#up"/></svg></a></footer>
 </main>
-<dialog id="directory" aria-label="图版目录">
-<div class="dialogbar"><h2>全部图版</h2><div class="grow"></div><label class="check"><input type="checkbox" id="animatedOnly">只看动画</label><button class="square close" aria-label="关闭目录"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button></div><div id="list"></div>
+<dialog id="directory" data-a="indexLabel" aria-label="图版目录">
+<div class="dialogbar"><h2 data-t="index">全部图版</h2><div class="grow"></div><label class="check"><input type="checkbox" id="animatedOnly"><span data-t="onlyMotion">只看动画</span></label><button class="square close" data-tip="closeIndex" aria-label="关闭目录"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button></div><div id="list"></div>
 </dialog>
-<dialog id="notes" aria-label="观察与实验条件"><div class="dialogbar"><h2></h2><div class="grow"></div><button class="square close" aria-label="关闭详情"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button></div><div class="content"></div></dialog>
-<dialog id="cinema" aria-label="放大对照"><div class="dialogbar"><h2></h2><div class="grow"></div><button class="square close" aria-label="退出放大"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button></div></dialog>
+<dialog id="notes" data-a="notes" aria-label="观察与实验条件"><div class="dialogbar"><h2></h2><div class="grow"></div><button class="square close" data-tip="closeNotes" aria-label="关闭详情"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button></div><div class="content"></div></dialog>
+<dialog id="cinema" data-a="viewer" aria-label="放大对照"><div class="dialogbar"><h2></h2><div class="grow"></div><button class="square close" data-tip="closeViewer" aria-label="退出放大"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button></div></dialog>
 <noscript>请在支持 JavaScript 的浏览器中打开图解。</noscript>
-<script src="notes.js"></script>
-<script src="plates.js"></script>
-<script src="figures.js"></script>
-<script src="atlas.js"></script>
+<script src="notes.js?v=13"></script>
+<script src="en/notes.js?v=13"></script>
+<script src="ja/notes.js?v=13"></script>
+<script src="language.js?v=13"></script>
+<script src="plates.js?v=13"></script>
+<script src="figures.js?v=13"></script>
+<script src="atlas.js?v=13"></script>
 </body>
 </html>

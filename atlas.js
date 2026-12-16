@@ -8,9 +8,11 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wide=$('#wide'), pano=$('#panorama'), movie=$('#video'), film=$('.coverfilm');
 const directory=$('#directory'), notes=$('#notes'), cinema=$('#cinema');
 const isNarrow=matchMedia('(max-width:600px)');
-const buttons=(name,label,cls='')=>'<button class="square '+cls+'" aria-label="'+label+'" title="'+label+'">'+icon(name)+'</button>';
-const playerIcon=(btn,on,subject)=>{
-  const label=(on?'暂停':'播放')+subject;
+const buttons=(name,key,cls='')=>'<button class="square '+cls+'" data-tip="'+key+'">'+icon(name)+'</button>';
+function playerIcon(btn,on,subject){
+  const key=(on?'pause':'play')+subject;
+  const label=t(key);
+  btn.dataset.tip=key;
   btn.innerHTML=icon(on?'pause':'play');
   btn.setAttribute('aria-label',label);
   btn.title=label;
@@ -20,7 +22,7 @@ function bar(input){
 }
 function cut(box,input){
   box.style.setProperty('--cut',input.value+'%');
-  input.setAttribute('aria-valuetext','左侧 '+Math.round(input.valueAsNumber)+'%');
+  input.setAttribute('aria-valuetext',t('leftPercent',{n:Math.round(input.valueAsNumber)}));
 }
 function loadImage(path) {
   const img=new Image();
@@ -39,8 +41,8 @@ let framesQueued=false;
 const seek=$('#seek'), divider=$('#sunCut');
 const selects=[0,1].map((n)=>{
   const label=document.createElement('label');
-  label.innerHTML=icon(weatherIcons[n])+'<select aria-label="'+(n?'右侧':'左侧')+'场景">'+captions.map((c,j)=>'<option value="'+j+'">'+c+'</option>').join('')+'</select>'+icon('down');
-  if(n) $('.choice').insertAdjacentHTML('beforeend',buttons('swap','交换左右场景','swap'));
+  label.innerHTML=icon(weatherIcons[n])+'<select data-a="'+(n?'right':'left')+'">'+sceneKeys.map((key,j)=>'<option value="'+j+'" data-t="'+key+'"></option>').join('')+'</select>'+icon('down');
+  if(n) $('.choice').insertAdjacentHTML('beforeend',buttons('swap','swap','swap'));
   $('.choice').append(label);
   const pick=$('select',label);
   pick.value=n;
@@ -48,6 +50,15 @@ const selects=[0,1].map((n)=>{
   return pick;
 });
 let sides=[0,1];
+function describePanorama(){
+  wide.setAttribute('aria-label',t('sceneDescription',{left:t(sceneKeys[sides[0]]),right:t(sceneKeys[sides[1]])}));
+}
+function translatePanorama(){
+  describePanorama();
+  cut(pano,divider);
+  playerIcon($('#coverPlay'),heroRun,'Scene');
+  seek.setAttribute('aria-valuetext',t('timeValue',{n:Math.floor(seek.valueAsNumber/24)}));
+}
 function choose(n,id,flip=false){
   if(flip || id===sides[1-n]) sides.reverse();
   else sides[n]=id;
@@ -55,7 +66,7 @@ function choose(n,id,flip=false){
     pick.value=sides[i];
     $('use',pick.parentNode).setAttribute('href','#'+weatherIcons[sides[i]]);
   });
-  wide.setAttribute('aria-label','左侧'+captions[sides[0]]+'，右侧'+captions[sides[1]]+'。同一机位与姿态。');
+  describePanorama();
   if(+divider.value<3 || +divider.value>97) divider.value=57;
   drawPanorama();
 }
@@ -79,6 +90,7 @@ function drawPanorama(){
   if(!movie.seeking){
     const f=limit(Math.floor((movie.currentTime||0)*24+.01),0,191);
     seek.value=f;
+    seek.setAttribute('aria-valuetext',t('timeValue',{n:Math.floor(f/24)}));
     $('#second').textContent='00:'+two(Math.floor(f/24));
     bar(seek);
   }
@@ -101,15 +113,16 @@ function movieState(){
   if(unavailable) return;
   const go=heroRun && heroVisible && active(film);
   if(go && movie.paused) movie.play().catch(err=>{
-    if(err.name!=='AbortError'){heroRun=false;playerIcon($('#coverPlay'),false,'全景')}
+    if(err.name!=='AbortError'){heroRun=false;playerIcon($('#coverPlay'),false,'Scene')}
   });
   if(!go) movie.pause();
-  playerIcon($('#coverPlay'),heroRun,'全景');
+  playerIcon($('#coverPlay'),heroRun,'Scene');
 }
 function stillOnly(){
   unavailable=true;
   film.classList.add('still');
-  $('.panotip').textContent='全景静帧 · 拖动分界线比较光色';
+  $('.panotip').dataset.t='still';
+  $('.panotip').textContent=t('still');
   drawPanorama();
 }
 movie.onloadeddata=drawPanorama;
@@ -118,8 +131,8 @@ movie.onplay=requestVideo;
 movie.onpause=drawPanorama;
 movie.onerror=stillOnly;
 movie.muted=true;
-movie.src='assets/scene.mp4';
-loadImage('assets/scene.webp').then(img=>{poster=img;drawPanorama()});
+movie.src=assetURL('scene.mp4');
+loadImage(assetURL('scene.webp')).then(img=>{poster=img;drawPanorama()});
 new ResizeObserver(drawPanorama).observe(pano);
 new IntersectionObserver(([e])=>{heroVisible=e.isIntersecting;movieState()}).observe(pano);
 divider.oninput=drawPanorama;
@@ -133,18 +146,22 @@ seek.oninput=()=>{
 // The source and its enlarged view are the same DOM node. This preserves the
 // frame, region, speed, focus and split when opening or leaving the lightbox.
 let anchor, large, trigger;
-function enlarge(el,title,button){
+function cinemaTitle(){
+  if(large===film) return t('panorama');
+  return copy.items[sections.find(section=>section.fig===large).p.key].tab;
+}
+function enlarge(el,button){
   if(cinema.open){cinema.close();return}
   trigger=button;large=el;
   anchor=document.createComment('viewer');
   el.before(anchor);
-  $('#cinema h2').textContent=title;
+  $('#cinema h2').textContent=cinemaTitle();
   cinema.append(el);
-  cinema.showModal();
+  openDialog(cinema);
   document.documentElement.classList.add('theatre');
   refresh();
 }
-$('#coverZoom').onclick=function(){enlarge(film,'实机全景',this)};
+$('#coverZoom').onclick=function(){enlarge(film,this)};
 cinema.onclose=()=>{
   anchor.replaceWith(large);
   document.documentElement.classList.remove('theatre');
@@ -153,32 +170,40 @@ cinema.onclose=()=>{
 };
 for(const d of [cinema,directory,notes]){
   $('.close',d).onclick=()=>d.close();
-  d.addEventListener('close',()=>refresh());
+  d.addEventListener('close',()=>{restoreLanguageControl(d);refresh()});
 }
-function note(p){
-  const meta=p.info;
+let noteKey;
+function renderNote(key){
+  const meta=copy.items[key];
   $('h2',notes).textContent=meta.title;
   const body=$('.content',notes);
-  body.innerHTML='<h3>看哪里</h3><p></p><h3>实机条件</h3><p></p>';
-  const para=$$('p',body);
-  para[0].textContent=meta.detail;
-  para[1].textContent=meta.how;
-  notes.showModal();
+  body.replaceChildren();
+  for(const [heading,paragraph] of [['look',meta.detail],['conditions',meta.how]]){
+    const h=document.createElement('h3'), p=document.createElement('p');
+    h.textContent=t(heading);
+    p.textContent=paragraph;
+    body.append(h,p);
+  }
+}
+function note(p){
+  noteKey=p.key;
+  renderNote(noteKey);
+  openDialog(notes);
   notes.scrollTop=0;
   refresh();
 }
 
-const figureControls='<div class="modes" role="group" aria-label="对比方式">'+
-  [['both','并排'],['slider','滑动'],['diff','差异']].map(([id,caption])=>'<button data-mode="'+id+'">'+icon(id)+caption+'</button>').join('')+'</div>'+
-  '<div class="gain"><span></span><label><input type="checkbox" checked>叠底图</label></div>'+buttons('zoom','局部放大','magnify')+buttons('expand','大图查看','enlarge');
-const playback=buttons('play','播放实机','run')+buttons('prev','上一帧','back')+
-  '<input type="range" min="0" max="47" step="1" value="0" aria-label="选择实机帧" class="track">'+
-  buttons('next','下一帧','step')+'<output class="mono"></output><select aria-label="播放速度">'+
+const figureControls='<div class="modes" role="group" data-a="mode">'+
+  ['both','slider','diff'].map(id=>'<button data-mode="'+id+'" data-tip="'+id+'Label">'+icon(id)+'<span data-t="'+id+'"></span></button>').join('')+'</div>'+
+  '<div class="gain"><span></span><label><input type="checkbox" checked><span data-t="base"></span></label></div>'+buttons('zoom','magnify','magnify')+buttons('expand','enlarge','enlarge');
+const playback=buttons('play','playClip','run')+buttons('prev','prevFrame','back')+
+  '<input type="range" min="0" max="47" step="1" value="0" data-a="frameSelect" class="track">'+
+  buttons('next','nextFrame','step')+'<output class="mono"></output><select data-a="speed">'+
   [0.25,0.5,1,1.5,2].map(n=>'<option value="'+n+'">'+n+'×</option>').join('')+'</select>';
 const sections=[];
 class Chapter {
   constructor(c){
-    const [nav,name]=chapters[c];
+    const name=t('chapter'+(c+1));
     this.c=c;
     this.items=plates.filter(p=>p.c===c);
     this.active=false;
@@ -191,23 +216,23 @@ class Chapter {
     node.id='part'+(c+1);
     node.setAttribute('aria-label',name);
     node.innerHTML='<div class="ch-title"><span class="number">'+two(c+1)+'</span><h2>'+name+'</h2><div class="grow"></div>'+
-      '<div class="paging">'+buttons('left','上一项','prev-item')+'<span class="mono"></span>'+buttons('right','下一项','next-item')+'</div></div>'+
-      '<div class="topics" role="group" aria-label="'+name+'的图版">'+this.items.map(p=>'<button>'+p.title+'</button>').join('')+'</div>'+
+      '<div class="paging">'+buttons('left','prevItem','prev-item')+'<span class="mono"></span>'+buttons('right','nextItem','next-item')+'</div></div>'+
+      '<div class="topics" role="group">'+this.items.map(()=>'<button></button>').join('')+'</div>'+
       '<div class="spread"><div class="mount"><figure class="compare">'+
         '<div class="key"><span><b>A</b><strong></strong></span><span><b>B</b><strong></strong></span></div>'+
         '<div class="pictures"><canvas class="a" role="img"></canvas><canvas class="b" role="img"></canvas>'+
-          '<div class="handle"><span>'+icon('grip')+'</span></div><input class="wipe" type="range" min="0" max="100" step=".1" value="50" aria-label="调整图版分界线">'+
-          '<div class="busy" role="status" hidden>正在读取实机画面…</div></div>'+
+          '<div class="handle"><span>'+icon('grip')+'</span></div><input class="wipe" type="range" min="0" max="100" step=".1" value="50" data-a="dragPlate">'+
+          '<div class="busy" role="status" data-t="loading" hidden></div></div>'+
         '<div class="transport">'+playback+'</div><div class="toolbar">'+figureControls+'</div></figure></div>'+
-      '<aside><h3 aria-live="polite"></h3><p></p><div class="schema"><div class="scheme-head"><span>原理示意</span>'+buttons('pause','暂停示意动画','diagramToggle')+'</div>'+
+      '<aside><h3 aria-live="polite"></h3><p></p><div class="schema"><div class="scheme-head"><span data-t="diagram"></span>'+buttons('pause','pauseDiagram','diagramToggle')+'</div>'+
       '<canvas class="diagram" width="640" height="266" aria-hidden="true"></canvas><div class="terms"></div></div>'+
-      '<button class="details">'+icon('info')+'观察与实验条件</button></aside></div>';
+      '<button class="details">'+icon('info')+'<span data-t="notes"></span></button></aside></div>';
     $('#chapters').append(node);
     this.find=sel=>$(sel,node);
     const q=this.find;
     const link=document.createElement('a');
     link.href='#'+node.id;
-    link.textContent=nav;
+    link.dataset.t='nav'+(c+1);
     this.link=link;
     $('#chapterLinks').append(link);
     this.fig=q('.compare');
@@ -233,7 +258,7 @@ class Chapter {
     q('.step').onclick=()=>this.seek((this.frame+1)%48);
     q('.back').onclick=()=>this.seek((this.frame+47)%48);
     q('.magnify').onclick=()=>this.zoom(!this.magnified);
-    q('.enlarge').onclick=e=>enlarge(this.fig,this.p.title,e.currentTarget);
+    q('.enlarge').onclick=e=>enlarge(this.fig,e.currentTarget);
     this.runBtn.onclick=()=>{
       this.running=!this.running;
       if(this.p.key==='box') this.motion=this.running;
@@ -266,8 +291,42 @@ class Chapter {
     this.watch.observe(this.node);
   }
   updateButtons(){
-    playerIcon(this.runBtn,this.running,'实机');
-    playerIcon(this.find('.diagramToggle'),this.motion,'示意动画');
+    playerIcon(this.runBtn,this.running,'Clip');
+    playerIcon(this.find('.diagramToggle'),this.motion,'Diagram');
+  }
+  translate(){
+    const name=t('chapter'+(this.c+1));
+    this.node.setAttribute('aria-label',name);
+    this.find('h2').textContent=name;
+    this.find('.topics').setAttribute('aria-label',t('topics',{name}));
+    this.tabs.forEach((tab,i)=>tab.textContent=copy.items[this.items[i].key].tab);
+    this.translatePlate();
+    this.updateButtons();
+    this.describeMode();
+    this.describeFrame();
+    cut(this.board,this.split);
+  }
+  translatePlate(){
+    const item=copy.items[this.p.key];
+    this.find('h3').textContent=item.title;
+    this.find('aside p').textContent=item.note;
+    this.find('.terms').replaceChildren(...[item.u,item.v].map(text=>{
+      const el=document.createElement('span');
+      el.textContent=text;
+      return el;
+    }));
+    this.fig.querySelectorAll('.key strong').forEach((el,n)=>el.textContent=n?item.b:item.a);
+    this.fig.querySelectorAll('.key b').forEach((el,n)=>el.dataset.position=' '+t(n?'bottom':'top'));
+    this.fig.querySelector('.gain span').textContent=t('gain',{n:this.p.gain});
+  }
+  describeFrame(){
+    this.timeline.setAttribute('aria-valuetext',t('frame',{n:this.frame+1}));
+  }
+  describeMode(){
+    const item=copy.items[this.p.key];
+    const alt=this.mode==='both' ? item.a : this.mode==='slider' ? t('compareAlt',item) : t('diffAlt',{name:item.tab});
+    this.canvasA.setAttribute('aria-label',alt);
+    this.canvasB.setAttribute('aria-label',item.b);
   }
   select(i,bookmark=false){
     const p=this.p=this.items[i];
@@ -275,19 +334,18 @@ class Chapter {
     this.image=null;
     this.frame=p.initial;this.fract=0;
     this.diagramTime=p.key==='box' ? p.initial/p.fps : .25;
-    this.point=p.info.focus;
+    this.point=p.focus;
     this.split.value=50;
     this.speed.value=['raincover','rainpace','impact','exposure'].includes(p.key) ? .5 : 1;
     this.tabs.forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
     q('.paging .mono').textContent=two(i+1)+' / '+two(this.items.length);
-    q('h3').textContent=p.info.title;
-    q('aside p').textContent=p.note;
-    q('.terms').innerHTML='<span>'+p.u+'</span><span>'+p.v+'</span>';
-    this.fig.querySelectorAll('.key strong').forEach((b,n)=>b.textContent=n?p.b:p.a);
+    this.translatePlate();
     this.fig.querySelector('.transport').hidden=!p.fps;
-    this.fig.style.setProperty('--ratio',p.info.ratio);
-    this.fig.querySelector('.gain span').textContent='差值 ×'+p.gain;
-    this.fig.querySelector('.busy').hidden=false;
+    this.fig.style.setProperty('--ratio',p.ratio);
+    const busy=this.fig.querySelector('.busy');
+    busy.dataset.t='loading';
+    busy.textContent=t('loading');
+    busy.hidden=false;
     this.zoom(false);
     this.setMode(this.mode);
     this.updateButtons();
@@ -312,7 +370,8 @@ class Chapter {
       busy.hidden=true;
       this.paint();start();
     } catch(error){
-      busy.textContent='画面加载失败，请刷新页面重试。';
+      busy.dataset.t='loadFail';
+      busy.textContent=t('loadFail');
       console.error(p.key,error);
     } finally {
       if(this.loading===p) this.loading=null;
@@ -326,7 +385,7 @@ class Chapter {
   }
   zoom(on){
     this.magnified=on;
-    this.point=this.p.info.focus;
+    this.point=this.p.focus;
     this.fig.classList.toggle('magnified',on);
     $('.magnify',this.fig).setAttribute('aria-pressed',on);
     this.paint();
@@ -335,8 +394,7 @@ class Chapter {
     this.mode=mode;
     this.fig.dataset.layout=mode;
     this.modeBtns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
-    this.canvasA.setAttribute('aria-label',mode==='both'?this.p.a:mode==='slider'?this.p.a+' 与 '+this.p.b+' 滑动对照':this.p.title+' 的绝对色差');
-    this.canvasB.setAttribute('aria-label',this.p.b);
+    this.describeMode();
     this.canvasA.style.filter=mode==='diff'?'brightness('+this.p.gain+')':'';
     this.paint();
   }
@@ -344,7 +402,7 @@ class Chapter {
     cut(this.board,this.split);
     this.timeline.value=this.frame;
     bar(this.timeline);
-    this.timeline.setAttribute('aria-valuetext','第 '+(this.frame+1)+' 帧，共 48 帧');
+    this.describeFrame();
     $('output',this.fig).textContent=two(this.frame+1)+' / 48';
     if(!this.image) return;
     const {w,h,frame:f,image}=this;
@@ -419,11 +477,12 @@ function showList(){
     const links=chapter.items.filter(p=>!$('#animatedOnly').checked || p.fps);
     if(!links.length) continue;
     const group=document.createElement('section');
-    group.innerHTML='<h3><b>'+two(chapter.c+1)+'</b>'+links[0].name+'</h3>';
+    group.innerHTML='<h3><b>'+two(chapter.c+1)+'</b>'+t('chapter'+(chapter.c+1))+'</h3>';
     for(const item of links){
       const a=document.createElement('a');
       a.href='#'+item.key;
-      a.innerHTML=item.title+(item.fps?'<span aria-label="动画">'+icon('play')+'</span>':'');
+      a.textContent=copy.items[item.key].tab;
+      if(item.fps) a.insertAdjacentHTML('beforeend','<span role="img" aria-label="'+t('animation')+'">'+icon('play')+'</span>');
       a.onclick=e=>{
         e.preventDefault();
         directory.close();
@@ -436,7 +495,7 @@ function showList(){
   }
 }
 $('#animatedOnly').onchange=showList;
-$('#catalog').onclick=()=>{showList();directory.showModal();directory.scrollTop=0;refresh()};
+$('#catalog').onclick=()=>{showList();openDialog(directory);directory.scrollTop=0;refresh()};
 function go(focus=false){
   const item=plates.find(p=>'#'+p.key===location.hash);
   if(!item) return;
@@ -470,5 +529,6 @@ document.addEventListener('keydown',e=>{
     if(e.key==='ArrowLeft' || e.key==='ArrowRight') ch.seek((ch.frame+(e.key==='ArrowLeft'?47:1))%48);
   }
 });
+initLanguages();
 go();
 observeView();
