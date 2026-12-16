@@ -2,6 +2,10 @@
 
 // All three entries share one set of assets. Keep paths stable as the URL changes.
 const rootURL = new URL('./', document.currentScript.src);
+// Resolve icon paths once, before a language switch changes the document URL.
+for(const link of document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]')){
+  link.href=new URL(link.getAttribute('href'),document.baseURI).href;
+}
 const assetURL = name => new URL('assets/' + name, rootURL).href;
 const editions = {zh:zhCopy, en:enCopy, ja:jaCopy};
 const preferenceKey = 'pixel3d-atlas.language';
